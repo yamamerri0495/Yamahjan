@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>یما امیری</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="یما امیری">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1b1f24;--mu:#6b7480;--br:#e2e5ea;--ac:#0f766e;--rd:#c0392b;--gn:#1e8e4e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111418;--card:#1b2026;--tx:#eceff3;--mu:#9aa4b0;--br:#2c333c;--ac:#2dd4bf;--rd:#ff7b6b;--gn:#4ade80}}
+:root[data-theme="dark"]{--bg:#111418;--card:#1b2026;--tx:#eceff3;--mu:#9aa4b0;--br:#2c333c;--ac:#2dd4bf;--rd:#ff7b6b;--gn:#4ade80}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.6 "Vazirmatn","Noto Naskh Arabic",Tahoma,"Geeza Pro",system-ui,sans-serif;padding-bottom:84px}
+h1{font-size:20px;margin:0;padding:14px 16px}
+main{padding:0 12px 12px;max-width:640px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--br);border-radius:14px;padding:12px;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.st b{display:block;font-size:19px}.st span{color:var(--mu);font-size:13px}
+input,select,textarea,button{font:inherit;color:var(--tx);width:100%;padding:10px;border:1px solid var(--br);border-radius:10px;background:var(--bg);margin:4px 0}
+button{background:var(--ac);color:#fff;border:0;font-weight:700;cursor:pointer}
+:root:not([data-theme="light"]) button{color:#06201d}
+@media (prefers-color-scheme:light){button{color:#fff}}
+button.s{background:transparent;color:var(--rd);border:1px solid var(--br);width:auto;padding:4px 12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--br)}
+.row:last-child{border:0}.mu{color:var(--mu);font-size:13px}.rd{color:var(--rd)}.gn{color:var(--gn)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--br);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav{overflow-x:auto}nav a{flex:0 0 auto;text-align:center;padding:10px 12px;font-size:13px;white-space:nowrap;color:var(--mu);cursor:pointer}
+nav a.on{color:var(--ac);font-weight:700}
+textarea{height:130px;direction:ltr;font-size:12px}
+#toast{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:8px 16px;border-radius:20px;display:none;z-index:9}
+</style>
+</head>
+<body>
+<h1>📒 یما امیری</h1>
+<main id="v"></main>
+<nav id="n"></nav>
+<div id="toast"></div>
+<script>
+var K='yama_db_v1',db=null,tab='home',cf=null,cart=[],ty='sale',ok=false,op=null,inv='',csvT='',cty='buy';
+try{db=JSON.parse(localStorage.getItem(K))}catch(e){}
+if(!db||!db.items)db={items:[],customers:[],tx:[]};
+function norm(){db.suppliers=db.suppliers||[];db.exp=db.exp||[];db.pin=db.pin||'';db.rate=db.rate||70;db.emps=db.emps||[];if(!db.cm||!db.cm.length)db.cm=[{id:'g1',name:'طلا',unit:'توله',qty:0,avg:0,rate:0},{id:'o1',name:'تیل',unit:'لیتر',qty:0,avg:0,rate:0}];if(!db.boxes||!db.boxes.length)db.boxes=[{id:'b1',name:'صندوق نقد',cur:'AFN',bal:0},{id:'b2',name:'بانک',cur:'AFN',bal:0},{id:'b3',name:'صندوق دالر',cur:'USD',bal:0}]}
+norm();
+function save(){try{localStorage.setItem(K,JSON.stringify(db))}catch(e){toast('ذخیره نشد! پشتیبان بگیرید')}}
+function toast(m){var t=document.getElementById('toast');t.textContent=m;t.style.display='block';setTimeout(function(){t.style.display='none'},2200)}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,5)}
+function fmt(n){return Math.round(n).toLocaleString('en-US')+' ؋'}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function g(i){return document.getElementById(i).value}
+function num(i){return parseFloat(g(i))||0}
+function find(a,id){return a.filter(function(x){return x.id===id})[0]}
+function ymd(t){var d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function dt(t){return new Date(t).toLocaleDateString('en-GB')}
+var T=[['home','خانه'],['items','اجناس'],['trade','خرید/فروش'],['gold','طلا'],['oil','تیل'],['cust','مشتری‌ها'],['sup','تأمین‌کننده'],['exp','مصارف'],['box','صندوق'],['rep','گزارش‌ها'],['sec','امنیت و پشتیبان']];
+function go(t){tab=t;cf=null;op=null;render()}
+function render(){
+ var v=document.getElementById('v'),n=document.getElementById('n');
+ if(db.pin&&!ok){n.innerHTML='';v.innerHTML='<div class="card"><b>🔒 رمز ورود</b><input id="pn" type="password" inputmode="numeric" placeholder="رمز"><button onclick="unlock()">ورود</button></div>';return}
+ n.innerHTML=T.map(function(x){return '<a class="'+(x[0]===tab?'on':'')+'" onclick="go(\''+x[0]+'\')">'+x[1]+'</a>'}).join('');
+ v.innerHTML=V[tab]();
+}
+function unlock(){if(g('pn')===db.pin){ok=true;render()}else toast('رمز درست نیست')}
+function sumP(f){var r={s:0,p:0,e:0};db.tx.forEach(function(t){if(t.type==='sale'&&f(t.t)){r.s+=t.total;r.p+=t.total-t.cost}});db.exp.forEach(function(x){if(f(x.t))r.e+=x.amt});return r}
+function lowL(){return db.items.filter(function(i){return i.min>0&&i.qty<=i.min})}
+function stmt(p,kind){
+ var rows=db.tx.filter(function(t){return t.pid===p.id||(!t.pid&&kind==='c'&&t.cust===p.name)}).slice(-15).reverse();
+ return rows.map(function(t){var lb=t.type==='sale'?'فروش':t.type==='buy'?'خرید':t.type==='pay'?'دریافت':'پرداخت';var a=t.amt!=null?t.amt:t.total;return '<div class="row"><div>'+lb+(t.qty&&t.type!=='pay'&&t.type!=='spay'?' · '+esc(t.name)+' × '+t.qty:'')+'<div class="mu">'+dt(t.t)+'</div></div><b>'+fmt(a)+'</b></div>'}).join('')||'<div class="mu">هنوز حرکتی نیست</div>';
+}
+function party(kind){
+ var A=kind==='c'?db.customers:db.suppliers,pr=kind==='c'?'c':'s';
+ var l=A.map(function(c){return '<div class="card pc" data-s="'+esc(c.name+' '+(c.phone||''))+'"><div class="row" style="border:0"><div onclick="op=op===\''+c.id+'\'?null:\''+c.id+'\';render()" style="cursor:pointer"><b>'+esc(c.name)+'</b> ▾<div class="mu">'+esc(c.phone||'')+'</div></div><b class="'+(c.debt>0?'rd':'gn')+'">'+fmt(c.debt)+'</b></div>'+(op===c.id?'<div>'+stmt(c,kind)+'</div>':'')+'<input id="p'+c.id+'" type="number" inputmode="decimal" placeholder="'+(kind==='c'?'مبلغ دریافتی (قسط)':'مبلغ پرداختی')+'">'+bsel('b'+c.id)+'<button onclick="pay(\''+c.id+'\',\''+kind+'\')">'+(kind==='c'?'ثبت دریافت':'ثبت پرداخت')+'</button></div>'}).join('');
+ return '<div class="card"><input placeholder="🔍 جستجو" oninput="flt(this,\'.pc\')"></div><div class="card"><b>'+(kind==='c'?'مشتری جدید':'تأمین‌کننده جدید')+'</b><input id="c1" placeholder="نام"><input id="c2" inputmode="tel" placeholder="شماره تماس"><button onclick="addP(\''+kind+'\')">ذخیره</button></div>'+l;
+}
+var V={
+home:function(){
+ var sv=0,d=0,t0=ymd(Date.now()),td=sumP(function(t){return ymd(t)===t0}),all=sumP(function(){return 1}),sd=0;
+ db.items.forEach(function(i){sv+=i.qty*i.buy});db.cm.forEach(function(c){sv+=c.qty*c.avg});
+ db.customers.forEach(function(c){d+=c.debt});db.suppliers.forEach(function(c){sd+=c.debt});
+ var lw=lowL().map(function(i){return '<div class="row"><span>'+esc(i.name)+'</span><b class="rd">'+i.qty+' '+esc(i.unit||'')+'</b></div>'}).join('');
+ var last=db.tx.filter(function(t){return t.type==='sale'||t.type==='buy'}).slice(-6).reverse().map(function(t){return '<div class="row"><div>'+(t.type==='sale'?'فروش':'خرید')+' · '+esc(t.name)+' × '+t.qty+'<div class="mu">'+dt(t.t)+(t.cust?' · '+esc(t.cust):'')+'</div></div><b class="'+(t.type==='sale'?'gn':'rd')+'">'+fmt(t.total)+'</b></div>'}).join('')||'<div class="mu">هنوز معامله‌ای نیست</div>';
+ return bnr()+'<div class="grid"><div class="card st"><span>فروش امروز</span><b>'+fmt(td.s)+'</b></div><div class="card st"><span>سود امروز</span><b class="gn">'+fmt(td.p)+'</b></div><div class="card st"><span>ارزش گدام</span><b>'+fmt(sv)+'</b></div><div class="card st"><span>سود خالص (بعد از مصارف)</span><b class="gn">'+fmt(all.p-all.e)+'</b></div><div class="card st"><span>مجموع صندوق‌ها</span><b>'+fmt(btot())+'</b></div><div class="card st"><span>معادل دالر</span><b>$'+Math.round(btot()/db.rate).toLocaleString('en-US')+'</b></div><div class="card st"><span>قرض مشتری‌ها</span><b class="rd">'+fmt(d)+'</b></div><div class="card st"><span>بدهی به تأمین‌کننده‌ها</span><b class="rd">'+fmt(sd)+'</b></div></div>'+(lw?'<div class="card"><b>⚠️ هشدار کمبود جنس</b>'+lw+'</div>':'')+'<div class="card"><b>آخرین معاملات</b>'+last+'</div>';
+},
+items:function(){
+ var l=db.items.map(function(i){return '<div class="row ir" data-s="'+esc(i.name+' '+(i.code||''))+'"><div><b>'+esc(i.name)+'</b> <span class="mu">'+esc(i.code||'')+'</span><div class="mu">خرید '+fmt(i.buy)+' · فروش '+fmt(i.sell)+'</div></div><div style="text-align:left"><b class="'+(i.qty<=(i.min||0)?'rd':'')+'">'+i.qty+' '+esc(i.unit||'')+'</b><br>'+(cf===i.id?'<button class="s" onclick="delItem(\''+i.id+'\')">تأیید حذف</button>':'<button class="s" onclick="cf=\''+i.id+'\';render()">حذف</button>')+'</div></div>'}).join('')||'<div class="mu">جنسی ثبت نشده</div>';
+ return '<div class="card"><input placeholder="🔍 جستجوی جنس" oninput="flt(this,\'.ir\')"></div><div class="card"><b>جنس جدید</b><input id="a1" placeholder="نام جنس"><input id="a5" placeholder="کد جنس"><input id="a6" placeholder="واحد (دانه، کارتن، کیلو...)"><input id="a2" type="number" inputmode="decimal" placeholder="تعداد"><input id="a3" type="number" inputmode="decimal" placeholder="قیمت خرید (افغانی)"><input id="a4" type="number" inputmode="decimal" placeholder="قیمت فروش (افغانی)"><input id="a7" type="number" inputmode="decimal" placeholder="هشدار وقتی تعداد کمتر از ... شد"><button onclick="addItem()">ذخیره</button></div><div class="card">'+l+'</div>';
+},
+trade:function(){
+ var o=db.items.map(function(i){return '<option value="'+i.id+'">'+esc(i.name)+(i.code?' ['+esc(i.code)+']':'')+' ('+i.qty+')</option>'}).join('');
+ var A=ty==='sale'?db.customers:db.suppliers;
+ var c=A.map(function(i){return '<option value="'+i.id+'">'+esc(i.name)+'</option>'}).join('');
+ var sub=0,cl=cart.map(function(x,k){sub+=x.q*x.p;return '<div class="row"><div>'+esc(x.name)+' × '+x.q+'<div class="mu">'+fmt(x.p)+'</div></div><div><b>'+fmt(x.q*x.p)+'</b> <button class="s" onclick="cart.splice('+k+',1);render()">✕</button></div></div>'}).join('');
+ return '<div class="card"><select onchange="ty=this.value;cart=[];render()"><option value="sale"'+(ty==='sale'?' selected':'')+'>فروش</option><option value="buy"'+(ty==='buy'?' selected':'')+'>خرید</option></select><input placeholder="🔍 جستجوی جنس" oninput="fsel(this.value)"><select id="t1">'+o+'</select><input id="t2" type="number" inputmode="decimal" placeholder="تعداد"><input id="t3" type="number" inputmode="decimal" placeholder="قیمت واحد (خالی = قیمت ثبت‌شده)"><button onclick="addLine()">+ اضافه به فاکتور</button></div>'+(cart.length?'<div class="card"><b>فاکتور</b>'+cl+'<div class="row"><b>جمع</b><b>'+fmt(sub)+'</b></div><select id="t4"><option value="">'+(ty==='sale'?'مشتری: نقد (بدون قرض)':'تأمین‌کننده: نقد')+'</option>'+c+'</select><input id="t6" type="number" inputmode="decimal" placeholder="تخفیف (اختیاری)"><input id="t5" type="number" inputmode="decimal" placeholder="مقدار پرداخت‌شده (خالی = تمام)">'+bsel('t7')+'<button onclick="doInv()">ثبت فاکتور</button></div>':'')+(inv?'<div class="card"><b>آخرین فاکتور</b><textarea id="iv" readonly style="direction:rtl;height:150px;font-size:13px">'+esc(inv)+'</textarea><button onclick="copyT(\'iv\')">کاپی فاکتور</button><button onclick="shareT()">ارسال / چاپ فاکتور</button></div>':'');
+},
+cust:function(){return party('c')},
+sup:function(){return party('s')},
+exp:function(){
+ var l=db.exp.slice().reverse().slice(0,30).map(function(x){return '<div class="row"><div>'+esc(x.name)+'<div class="mu">'+dt(x.t)+'</div></div><div><b class="rd">'+fmt(x.amt)+'</b> '+(cf===x.id?'<button class="s" onclick="delExp(\''+x.id+'\')">تأیید</button>':'<button class="s" onclick="cf=\''+x.id+'\';render()">حذف</button>')+'</div></div>'}).join('')||'<div class="mu">مصرفی ثبت نشده</div>';
+ return '<div class="card"><b>مصرف جدید</b>'+QC+'<input id="e1" placeholder="شرح (کرایه، برق، معاش...)"><input id="e2" type="number" inputmode="decimal" placeholder="مبلغ (افغانی)">'+bsel('e3')+'<button onclick="addExp()">ذخیره</button></div>'+EMP()+'<div class="card">'+l+'</div>';
+},
+rep:function(){
+ var n=new Date(),dk=ymd(n),mk=n.getFullYear()+'-'+(n.getMonth()+1),yk=n.getFullYear();
+ function box(t,r){return '<div class="card"><b>'+t+'</b><div class="row"><span>فروش</span><b>'+fmt(r.s)+'</b></div><div class="row"><span>سود</span><b class="gn">'+fmt(r.p)+'</b></div><div class="row"><span>مصارف</span><b class="rd">'+fmt(r.e)+'</b></div><div class="row"><span>سود خالص</span><b>'+fmt(r.p-r.e)+'</b></div></div>'}
+ var days='';for(var k=6;k>=0;k--){var d=new Date(Date.now()-k*864e5),key=ymd(d),r=sumP(function(t){return ymd(t)===key});days+='<div class="row"><span>'+dt(d)+'</span><span>فروش '+fmt(r.s)+'</span><b class="gn">'+fmt(r.p)+'</b></div>'}
+ return box('امروز',sumP(function(t){return ymd(t)===dk}))+box('این ماه (میلادی)',sumP(function(t){var d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)===mk}))+box('امسال',sumP(function(t){return new Date(t).getFullYear()===yk}))+'<div class="card"><b>۷ روز اخیر</b>'+days+'</div>';
+},
+sec:function(){
+ return '<div class="card"><b>🔒 رمز ورود</b><p class="mu">'+(db.pin?'رمز فعال است.':'رمز تنظیم نشده.')+' با رمز، فقط شما وارد برنامه می‌شوید.</p><input id="pw" type="password" inputmode="numeric" placeholder="رمز جدید (خالی = برداشتن رمز)"><button onclick="setPin()">ذخیره رمز</button></div><div class="card"><b>پشتیبان‌گیری</b><p class="mu">متن زیر را کاپی کنید و در Notes یا پیام‌های خودتان نگه دارید. هفته‌ای یک‌بار پشتیبان بگیرید و قبل از هر تغییر بزرگ هم.</p><textarea id="b1" readonly>'+esc(JSON.stringify(db))+'</textarea><button onclick="copyB()">کاپی پشتیبان</button><p class="mu">ایمیل خودت را بنویس و «ارسال پشتیبان به ایمیل» را بزن؛ ایمیل آماده می‌شود و فقط «ارسال» را می‌زنی. اگر اطلاعات زیاد بود، دکمهٔ «ارسال به‌صورت فایل» را بزن و Mail را انتخاب کن. برای بازیابی از ایمیل: فایل را در Files ذخیره کن و پایین «انتخاب فایل» را بزن، یا متن ایمیل را در «بازیابی» بچسبان.</p><input id="em" type="email" inputmode="email" style="direction:ltr" placeholder="ایمیل شما" value="'+esc(db.email||'')+'"><button onclick="mailB()">ارسال پشتیبان به ایمیل</button><button onclick="shareB()">ارسال به‌صورت فایل (Mail، واتساپ، Files)</button></div><div class="card"><b>خروجی Excel (CSV)</b><p class="mu">فایل را بفرستید و در Excel باز کنید.</p><button onclick="expCSV(\'items\')">اجناس</button><button onclick="expCSV(\'tx\')">معاملات</button><button onclick="expCSV(\'cust\')">مشتری‌ها و قرض</button><button onclick="expCSV(\'exp\')">مصارف</button>'+(csvT?'<textarea id="cx" readonly>'+esc(csvT)+'</textarea><button onclick="copyT(\'cx\')">کاپی</button>':'')+'</div><div class="card"><b>بازیابی</b><textarea id="b2" placeholder="متن پشتیبان را اینجا بچسبانید"></textarea><button onclick="restore()">بازیابی از متن</button><p class="mu">یا فایل پشتیبان را از Files یا ایمیل انتخاب کنید:</p><input id="bf" type="file" onchange="restoreFile(this)"></div>';
+}};
+function addItem(){var n=g('a1').trim();if(!n)return toast('نام را بنویسید');db.items.push({id:uid(),name:n,code:g('a5'),unit:g('a6'),qty:num('a2'),buy:num('a3'),sell:num('a4'),min:num('a7')});save();render();toast('ذخیره شد')}
+function delItem(id){db.items=db.items.filter(function(i){return i.id!==id});cf=null;save();render()}
+function addP(k){var n=g('c1').trim();if(!n)return toast('نام را بنویسید');(k==='c'?db.customers:db.suppliers).push({id:uid(),name:n,phone:g('c2'),debt:0});save();render()}
+function pay(id,k){var c=find(k==='c'?db.customers:db.suppliers,id),a=num('p'+id);if(a<=0)return toast('مبلغ را بنویسید');c.debt-=a;var bx=g('b'+id);if(bx)mv(bx,k==='c'?a:-a);db.tx.push({id:uid(),t:Date.now(),type:k==='c'?'pay':'spay',name:'',qty:0,total:0,cost:0,amt:a,pid:id,cust:c.name});save();render();toast('ثبت شد')}
+function addExp(){var n=g('e1').trim(),a=num('e2');if(!n||a<=0)return toast('شرح و مبلغ را بنویسید');var bx=g('e3');db.exp.push({id:uid(),t:Date.now(),name:n,amt:a,bid:bx});if(bx)mv(bx,-a);save();render()}
+function delExp(id){var x=find(db.exp,id);if(x&&x.bid)mv(x.bid,x.amt);db.exp=db.exp.filter(function(x){return x.id!==id});cf=null;save();render()}
+function addLine(){
+ var it=find(db.items,g('t1')),q=num('t2');
+ if(!it||q<=0)return toast('جنس و تعداد را بنویسید');
+ var p=num('t3')||(ty==='sale'?it.sell:it.buy),have=0;
+ cart.forEach(function(x){if(x.id===it.id)have+=x.q});
+ if(ty==='sale'&&q+have>it.qty)return toast('موجودی کافی نیست');
+ cart.push({id:it.id,name:it.name,q:q,p:p});render();
+}
+function doInv(){
+ var sub=0;cart.forEach(function(x){sub+=x.q*x.p});
+ var disc=Math.min(num('t6'),sub),total=sub-disc,paid=g('t5')===''?total:num('t5'),A=ty==='sale'?db.customers:db.suppliers,cu=find(A,g('t4'));
+ if(paid<total&&!cu)return toast('برای قرض، طرف حساب را انتخاب کنید');
+ var f=sub?total/sub:1,txt=(ty==='sale'?'فاکتور فروش':'فاکتور خرید')+' - یما امیری\n'+dt(Date.now())+(cu?'\n'+cu.name:'')+'\n';
+ cart.forEach(function(x){
+  var it=find(db.items,x.id),lt=x.q*x.p*f;
+  if(ty==='sale'){it.qty-=x.q;db.tx.push({id:uid(),t:Date.now(),type:'sale',name:x.name,qty:x.q,total:lt,cost:x.q*it.buy,cust:cu?cu.name:'',pid:cu?cu.id:''})}
+  else{it.qty+=x.q;it.buy=x.p;db.tx.push({id:uid(),t:Date.now(),type:'buy',name:x.name,qty:x.q,total:lt,cost:0,cust:cu?cu.name:'',pid:cu?cu.id:''})}
+  txt+=x.name+' × '+x.q+' × '+Math.round(x.p)+' = '+Math.round(x.q*x.p)+'\n';
+ });
+ if(cu)cu.debt+=total-paid;var bx=g('t7');if(bx)mv(bx,ty==='sale'?paid:-paid);
+ txt+=(disc?'تخفیف: '+Math.round(disc)+'\n':'')+'جمع: '+Math.round(total)+' ؋\nپرداخت: '+Math.round(paid)+' ؋\nباقی: '+Math.round(total-paid)+' ؋';
+ inv=txt;cart=[];save();render();toast('فاکتور ثبت شد');
+}
+function copyT(i){var t=document.getElementById(i);t.select();try{navigator.clipboard.writeText(t.value);toast('کاپی شد')}catch(e){document.execCommand('copy');toast('کاپی شد')}}
+function mailB(){var e=g('em').trim();if(e.indexOf('@')<1)return toast('ایمیل را درست بنویسید');db.email=e;db.lb=Date.now();save();var b=JSON.stringify(db);if(b.length>150000)return toast('اطلاعات زیاد است؛ از دکمهٔ «ارسال به‌صورت فایل» استفاده کنید');location.href='mailto:'+encodeURIComponent(e)+'?subject='+encodeURIComponent('پشتیبان یما امیری '+dt(Date.now()))+'&body='+encodeURIComponent(b);toast('اگر ایمیل باز نشد، پشتیبان را کاپی کنید')}
+function shareB(){db.lb=Date.now();save();var b=JSON.stringify(db),n='yama-backup-'+ymd(Date.now())+'.json';try{var f=new File([b],n,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f],title:'پشتیبان یما امیری'}).catch(function(){});if(navigator.share)return navigator.share({title:'پشتیبان یما امیری',text:b}).catch(function(){})}catch(e){}copyT('b1')}
+function restoreFile(el){var f=el.files[0];if(!f)return;var r=new FileReader();r.onload=function(){document.getElementById('b2').value=r.result;restore()};r.readAsText(f)}
+function setPin(){db.pin=g('pw').trim();ok=true;save();render();toast(db.pin?'رمز ذخیره شد':'رمز برداشته شد')}
+function restore(){try{var x=g('b2'),d=JSON.parse(x.slice(x.indexOf('{'),x.lastIndexOf('}')+1));if(!d.items||!d.customers||!d.tx)throw 0;db=d;norm();save();go('home');toast('بازیابی شد')}catch(e){toast('متن پشتیبان درست نیست')}}
+function btot(){var t=0;db.boxes.forEach(function(b){t+=b.cur==='USD'?b.bal*db.rate:b.bal});return t}
+function mv(id,afn){var b=find(db.boxes,id);if(b)b.bal+=b.cur==='USD'?afn/db.rate:afn}
+function fb(b){return b.cur==='USD'?'$ '+(Math.round(b.bal*100)/100).toLocaleString('en-US'):fmt(b.bal)}
+function bsel(id){return '<select id="'+id+'"><option value="">بدون صندوق</option>'+db.boxes.map(function(b,k){return '<option value="'+b.id+'"'+(k===0?' selected':'')+'>'+esc(b.name)+'</option>'}).join('')+'</select>'}
+function flt(el,s){var q=el.value.toLowerCase();document.querySelectorAll(s).forEach(function(r){r.style.display=r.getAttribute('data-s').toLowerCase().indexOf(q)<0?'none':''})}
+function fsel(q){q=q.toLowerCase();document.getElementById('t1').innerHTML=db.items.filter(function(i){return (i.name+' '+(i.code||'')).toLowerCase().indexOf(q)>-1}).map(function(i){return '<option value="'+i.id+'">'+esc(i.name)+(i.code?' ['+esc(i.code)+']':'')+' ('+i.qty+')</option>'}).join('')}
+function shareT(){if(navigator.share)navigator.share({title:'فاکتور',text:inv}).catch(function(){});else copyT('iv')}
+var QC=['کرایه','برق','غذا','ترانسپورت','چای و نان'].map(function(w){return '<button class="s" style="color:var(--ac);margin:2px" onclick="document.getElementById(\'e1\').value=\''+w+'\'">'+w+'</button>'}).join('');
+function EMP(){
+ var l=db.emps.map(function(e){return '<div class="row"><div><b>'+esc(e.name)+'</b><div class="mu">معاش '+fmt(e.sal)+'</div></div><div><button class="s" style="color:var(--ac)" onclick="payEmp(\''+e.id+'\')">پرداخت</button> '+(cf===e.id?'<button class="s" onclick="delEmp(\''+e.id+'\')">تأیید</button>':'<button class="s" onclick="cf=\''+e.id+'\';render()">حذف</button>')+'</div></div>'}).join('')||'<div class="mu">کارمندی ثبت نشده</div>';
+ return '<div class="card"><b>معاش کارمندان</b><p class="mu">معاش از صندوقی که بالا انتخاب کرده‌اید پرداخت و در مصارف ثبت می‌شود.</p>'+l+'<input id="m1" placeholder="نام کارمند"><input id="m2" type="number" inputmode="decimal" placeholder="معاش ماهانه (افغانی)"><button onclick="addEmp()">افزودن کارمند</button></div>'}
+function addEmp(){var n=g('m1').trim(),a=num('m2');if(!n||a<=0)return toast('نام و معاش را بنویسید');db.emps.push({id:uid(),name:n,sal:a});save();render()}
+function delEmp(id){db.emps=db.emps.filter(function(e){return e.id!==id});cf=null;save();render()}
+function payEmp(id){var e=find(db.emps,id),bx=g('e3');db.exp.push({id:uid(),t:Date.now(),name:'معاش '+e.name,amt:e.sal,bid:bx});if(bx)mv(bx,-e.sal);save();render();toast('معاش پرداخت شد')}
+V.cm=function(){
+ var sl=cty==='sell',A=sl?db.customers:db.suppliers;
+ var co=db.cm.map(function(c){return '<option value="'+c.id+'">'+esc(c.name)+' ('+esc(c.unit)+')</option>'}).join('');
+ var po=A.map(function(c){return '<option value="'+c.id+'">'+esc(c.name)+'</option>'}).join('');
+ var rows=db.cm.map(function(c){var v=c.qty*c.rate,pl=v-c.qty*c.avg;return '<div class="card"><div class="row" style="border:0"><div><b>'+esc(c.name)+'</b><div class="mu">میانگین خرید '+fmt(c.avg)+' برای هر '+esc(c.unit)+'</div></div><b>'+(Math.round(c.qty*1000)/1000)+' '+esc(c.unit)+'</b></div>'+(c.rate?'<div class="row"><span class="mu">ارزش به نرخ بازار</span><b>'+fmt(v)+'</b></div><div class="row"><span class="mu">سود/زیان نسبت به خرید</span><b class="'+(pl>=0?'gn':'rd')+'">'+fmt(pl)+'</b></div>':'')+'<input id="r'+c.id+'" type="number" inputmode="decimal" placeholder="نرخ بازار امروز (افغانی برای هر '+esc(c.unit)+')" value="'+(c.rate||'')+'"><button onclick="setCR(\''+c.id+'\')">ذخیره نرخ</button></div>'}).join('');
+ return rows+'<div class="card"><b>خرید / فروش</b><select onchange="cty=this.value;render()"><option value="buy"'+(sl?'':' selected')+'>خرید</option><option value="sell"'+(sl?' selected':'')+'>فروش</option></select><select id="k1">'+co+'</select><input id="k2" type="number" inputmode="decimal" placeholder="مقدار"><input id="k3" type="number" inputmode="decimal" placeholder="قیمت هر واحد (افغانی)"><select id="k4"><option value="">'+(sl?'مشتری: نقد (بدون قرض)':'تأمین‌کننده: نقد')+'</option>'+po+'</select><input id="k5" type="number" inputmode="decimal" placeholder="مقدار پرداخت‌شده (خالی = تمام)">'+bsel('k6')+'<button onclick="doCm()">ثبت</button></div><div class="card"><b>تبدیل توله و گرام</b><p class="mu">۱ توله = ۱۱٫۶۶۴ گرام</p><input type="number" inputmode="decimal" placeholder="گرام" oninput="document.getElementById(\'k8\').textContent=Math.round((parseFloat(this.value)||0)/11.664*1000)/1000+\' توله\'"><input type="number" inputmode="decimal" placeholder="توله" oninput="document.getElementById(\'k8\').textContent=Math.round((parseFloat(this.value)||0)*11.664*1000)/1000+\' گرام\'"><b id="k8"></b></div><div class="card"><b>جنس جدید (مثلاً طلا به گرام)</b><input id="n1" placeholder="نام"><input id="n2" placeholder="واحد (توله، گرام، لیتر، تن...)"><input id="n3" type="number" inputmode="decimal" placeholder="موجودی اول (اختیاری)"><input id="n4" type="number" inputmode="decimal" placeholder="قیمت خرید موجودی اول (برای هر واحد)"><button onclick="addCm()">ذخیره</button></div>'};
+function cmv(id){
+ var c=find(db.cm,id);if(!c)return '<div class="card">پیدا نشد</div>';
+ var sl=cty==='sell',A=sl?db.customers:db.suppliers,v=c.qty*c.rate,pl=v-c.qty*c.avg,u=esc(c.unit);
+ var po=A.map(function(x){return '<option value="'+x.id+'">'+esc(x.name)+'</option>'}).join('');
+ var top='<div class="card"><div class="row" style="border:0"><div><b>'+esc(c.name)+'</b><div class="mu">میانگین خرید '+fmt(c.avg)+' برای هر '+u+'</div></div><b>'+(Math.round(c.qty*1000)/1000)+' '+u+'</b></div>'+(c.rate?'<div class="row"><span class="mu">ارزش به نرخ بازار</span><b>'+fmt(v)+'</b></div><div class="row"><span class="mu">سود/زیان نسبت به خرید</span><b class="'+(pl>=0?'gn':'rd')+'">'+fmt(pl)+'</b></div>':'')+'<input id="r'+id+'" type="number" inputmode="decimal" placeholder="نرخ بازار امروز (افغانی برای هر '+u+')" value="'+(c.rate||'')+'"><button onclick="setCR(\''+id+'\')">ذخیره نرخ</button></div>';
+ var form='<div class="card"><b>خرید / فروش '+esc(c.name)+'</b><select onchange="cty=this.value;render()"><option value="buy"'+(sl?'':' selected')+'>خرید</option><option value="sell"'+(sl?' selected':'')+'>فروش</option></select><input id="k2" type="number" inputmode="decimal" placeholder="مقدار ('+u+')"><input id="k3" type="number" inputmode="decimal" placeholder="قیمت هر '+u+' (افغانی)"><select id="k4"><option value="">'+(sl?'مشتری: نقد (بدون قرض)':'تأمین‌کننده: نقد')+'</option>'+po+'</select><input id="k5" type="number" inputmode="decimal" placeholder="مقدار پرداخت‌شده (خالی = تمام)">'+bsel('k6')+'<button onclick="doCm(\''+id+'\')">ثبت</button></div>';
+ var cv=id==='g1'?'<div class="card"><b>تبدیل توله و گرام</b><p class="mu">۱ توله = ۱۱٫۶۶۴ گرام</p><input type="number" inputmode="decimal" placeholder="گرام" oninput="document.getElementById(\'k8\').textContent=Math.round((parseFloat(this.value)||0)/11.664*1000)/1000+\' توله\'"><input type="number" inputmode="decimal" placeholder="توله" oninput="document.getElementById(\'k8\').textContent=Math.round((parseFloat(this.value)||0)*11.664*1000)/1000+\' گرام\'"><b id="k8"></b></div>':'';
+ var h=db.tx.filter(function(t){return t.cm===id}).slice(-10).reverse().map(function(t){return '<div class="row"><div>'+(t.type==='sale'?'فروش':'خرید')+' · '+t.qty+' '+u+'<div class="mu">'+dt(t.t)+(t.cust?' · '+esc(t.cust):'')+'</div></div><b class="'+(t.type==='sale'?'gn':'rd')+'">'+fmt(t.total)+'</b></div>'}).join('')||'<div class="mu">هنوز معامله‌ای نیست</div>';
+ return top+form+cv+'<div class="card"><b>آخرین معاملات</b>'+h+'</div>'}
+V.gold=function(){return cmv('g1')};
+V.oil=function(){return cmv('o1')};
+function setCR(id){var c=find(db.cm,id);c.rate=num('r'+id);save();render();toast('نرخ ذخیره شد')}
+function addCm(){var n=g('n1').trim();if(!n)return toast('نام را بنویسید');db.cm.push({id:uid(),name:n,unit:g('n2').trim(),qty:num('n3'),avg:num('n4'),rate:0});save();render()}
+function doCm(id){
+ var c=find(db.cm,id),q=num('k2'),p=num('k3');
+ if(!c||q<=0||p<=0)return toast('مقدار و قیمت را بنویسید');
+ var sl=cty==='sell',A=sl?db.customers:db.suppliers,cu=find(A,g('k4')),total=q*p,paid=g('k5')===''?total:num('k5');
+ if(sl&&q>c.qty+1e-9)return toast('موجودی کافی نیست');
+ if(paid<total&&!cu)return toast('برای قرض، طرف حساب را انتخاب کنید');
+ var tx={id:uid(),t:Date.now(),name:c.name,qty:q,total:total,cust:cu?cu.name:'',pid:cu?cu.id:'',cm:c.id};
+ if(sl){tx.type='sale';tx.cost=q*c.avg;c.qty-=q}
+ else{tx.type='buy';tx.cost=0;c.avg=(c.qty*c.avg+total)/(c.qty+q);c.qty+=q}
+ db.tx.push(tx);
+ if(cu)cu.debt+=total-paid;
+ var bx=g('k6');if(bx)mv(bx,sl?paid:-paid);
+ save();render();toast('ثبت شد');
+}
+function bnr(){if(!(db.items.length||db.tx.length))return '';if(db.lb&&Date.now()-db.lb<6048e5)return '';return '<div class="card" onclick="go(\'sec\')" style="border-color:var(--rd);cursor:pointer"><b class="rd">⚠️ پشتیبان بگیر</b><div class="mu">'+(db.lb?'بیشتر از یک هفته از آخرین پشتیبان گذشته.':'هنوز پشتیبان نگرفته‌ای.')+' اینجا بزن.</div></div>'}
+function copyB(){db.lb=Date.now();save();copyT('b1')}
+V.box=function(){
+ var rw=db.boxes.map(function(b){return '<div class="row"><div><b>'+esc(b.name)+'</b><div class="mu">'+(b.cur==='USD'?'دالر':'افغانی')+'</div></div><div style="text-align:left"><b>'+fb(b)+'</b><br>'+(cf===b.id?'<button class="s" onclick="delBox(\''+b.id+'\')">تأیید حذف</button>':'<button class="s" onclick="cf=\''+b.id+'\';render()">حذف</button>')+'</div></div>'}).join('');
+ var bo=db.boxes.map(function(b){return '<option value="'+b.id+'">'+esc(b.name)+'</option>'}).join('');
+ return '<div class="card"><b>نرخ دالر</b><input id="rt" type="number" inputmode="decimal" value="'+db.rate+'" placeholder="۱ دالر = ... افغانی"><button onclick="setRate()">ذخیره نرخ</button></div><div class="card"><b>صندوق‌ها</b>'+rw+'<div class="row"><b>مجموع</b><b>'+fmt(btot())+' ≈ $'+Math.round(btot()/db.rate).toLocaleString('en-US')+'</b></div></div><div class="card"><b>انتقال / تبدیل پول</b><select id="x1">'+bo+'</select><select id="x2">'+bo+'</select><input id="x3" type="number" inputmode="decimal" placeholder="مبلغ (به واحد صندوق اولی)"><button onclick="xfer()">انجام بده</button></div><div class="card"><b>صندوق جدید</b><input id="bn" placeholder="نام صندوق"><select id="bc"><option value="AFN">افغانی</option><option value="USD">دالر</option></select><input id="bb" type="number" inputmode="decimal" placeholder="موجودی اول"><button onclick="addBox()">ذخیره</button></div>'};
+function setRate(){var r=num('rt');if(r<=0)return toast('نرخ را درست بنویسید');db.rate=r;save();render();toast('نرخ ذخیره شد')}
+function addBox(){var n=g('bn').trim();if(!n)return toast('نام را بنویسید');db.boxes.push({id:uid(),name:n,cur:g('bc'),bal:num('bb')});save();render()}
+function delBox(id){db.boxes=db.boxes.filter(function(b){return b.id!==id});cf=null;save();render()}
+function xfer(){var f=find(db.boxes,g('x1')),t=find(db.boxes,g('x2')),a=num('x3');if(!f||!t||f===t||a<=0)return toast('صندوق‌ها و مبلغ را درست انتخاب کنید');if(f.bal<a)return toast('موجودی کافی نیست');var afn=f.cur==='USD'?a*db.rate:a;f.bal-=a;t.bal+=t.cur==='USD'?afn/db.rate:afn;save();render();toast('انجام شد')}
+function qc(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'}
+function expCSV(k){var r;
+ if(k==='items')r=[['نام','کد','واحد','تعداد','قیمت خرید','قیمت فروش']].concat(db.items.map(function(i){return [i.name,i.code,i.unit,i.qty,i.buy,i.sell]}));
+ else if(k==='tx')r=[['تاریخ','نوع','جنس','تعداد','مبلغ','طرف حساب']].concat(db.tx.map(function(t){return [ymd(t.t),t.type,t.name,t.qty,t.amt!=null?t.amt:t.total,t.cust]}));
+ else if(k==='cust')r=[['نام','تلفن','قرض/بدهی','نوع']].concat(db.customers.map(function(c){return [c.name,c.phone,c.debt,'مشتری']})).concat(db.suppliers.map(function(c){return [c.name,c.phone,c.debt,'تأمین‌کننده']}));
+ else r=[['تاریخ','شرح','مبلغ']].concat(db.exp.map(function(x){return [ymd(x.t),x.name,x.amt]}));
+ var s=r.map(function(a){return a.map(qc).join(',')}).join('\r\n');
+ try{var f=new File(['\ufeff'+s],'yama-'+k+'.csv',{type:'text/csv'});if(navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f]}).catch(function(){})}catch(e){}
+ csvT=s;render();toast('متن آماده شد؛ کاپی کنید')}
+if('serviceWorker' in navigator)window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
+render();
+</script>
+</body>
+</html>
